@@ -1535,7 +1535,14 @@ class TouchManager : public QObject
 		{
 			if (!s_window) { return; }
 
-			if ((state == Qt::ApplicationSuspended) || (state == Qt::ApplicationHidden))
+#ifdef __ANDROID__
+			// Comes at once. The news that the app is hidden can take ten seconds, if the home
+			// screen is slow, and the app may have been ended by then.
+			const bool leaving = (state != Qt::ApplicationActive);
+#else
+			const bool leaving = (state == Qt::ApplicationSuspended) || (state == Qt::ApplicationHidden);
+#endif
+			if (leaving)
 			{
 				if (background) { return; }
 				background = true;
