@@ -67,7 +67,9 @@ signals:
 
 public slots:
 	void selectPage(Page);
+#if defined(BUILD_GL) || defined(BUILD_GLES2) || defined(BUILD_GLES3) || defined(USE_EPOXY)
 	void setShaderSelector(ShaderSelector* shaderSelector);
+#endif
 
 private slots:
 	void selectBios(QLineEdit*);
@@ -82,7 +84,9 @@ private:
 
 	ConfigController* m_controller;
 	InputController* m_input;
+#if defined(BUILD_GL) || defined(BUILD_GLES2) || defined(BUILD_GLES3) || defined(USE_EPOXY)
 	QPointer<ShaderSelector> m_shader;
+#endif
 	QLabel* m_dummyShader;
 	LogConfigModel m_logModel;
 	QTimer m_checkTimer;

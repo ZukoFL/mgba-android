@@ -270,6 +270,12 @@ void mCoreConfigDirectory(char* out, size_t outLength) {
 	snprintf(out, outLength, "%s/%s", path, binaryName);
 	mkdir(out, 0755);
 #else
+	char* configDir = getenv("MGBA_CONFIG_DIR");
+	if (configDir && configDir[0] == '/') {
+		strlcpy(out, configDir, outLength);
+		mkdir(out, 0755);
+		return;
+	}
 	char* xdgConfigHome = getenv("XDG_CONFIG_HOME");
 	if (xdgConfigHome && xdgConfigHome[0] == '/') {
 		snprintf(out, outLength, "%s/%s", xdgConfigHome, binaryName);

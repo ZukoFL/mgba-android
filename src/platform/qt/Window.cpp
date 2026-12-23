@@ -67,6 +67,9 @@
 #include "ShaderSelector.h"
 #include "ShortcutController.h"
 #include "TileView.h"
+#ifdef MGBA_TOUCH_UI
+#include "TouchUi.h"
+#endif
 #include "VideoProxy.h"
 #include "VideoView.h"
 
@@ -116,6 +119,10 @@ Window::Window(CoreManager* manager, ConfigController* config, int playerId, QWi
 	float i = 2;
 #elif defined(M_CORE_GB)
 	float i = 3;
+#endif
+#ifdef MGBA_TOUCH_UI
+	setCentralWidget(TouchUi::createConsoleArea(this));
+	TouchUi::prepareWindow(m_logView);
 #endif
 	QVariant multiplier = m_config->getOption("scaleMultiplier");
 	if (!multiplier.isNull()) {
@@ -281,6 +288,12 @@ QSize Window::contentSize(bool fallback) const {
 }
 
 void Window::resizeFrame(const QSize& size, bool force) {
+#ifdef MGBA_TOUCH_UI
+	// The window always has the size of the screen, and the picture fits itself into it
+	UNUSED(size);
+	UNUSED(force);
+	return;
+#endif
 	QSize newSize(size);
 	if (force || !m_config->getOption("lockFrameSize").toInt()) {
 		m_frameSize = size;
@@ -303,7 +316,9 @@ void Window::resizeFrame(const QSize& size, bool force) {
 }
 
 void Window::updateMultiplayerStatus(bool canOpenAnother) {
-	m_multiWindow->setEnabled(canOpenAnother);
+	if (m_multiWindow) {
+		m_multiWindow->setEnabled(canOpenAnother);
+	}
 	multiplayerChanged();
 }
 
@@ -534,6 +549,9 @@ void Window::parseCard() {
 }
 
 void Window::openView(QWidget* widget) {
+#ifdef MGBA_TOUCH_UI
+	TouchUi::prepareWindow(widget);
+#endif
 	connect(this, &Window::shutdown, widget, &QWidget::close);
 	widget->setAttribute(Qt::WA_DeleteOnClose);
 	widget->show();
@@ -594,7 +612,9 @@ void Window::openSettingsWindow(SettingsView::Page page) {
 		m_scripting->openAutorunEdit();
 	});
 #endif
+#if defined(BUILD_GL) || defined(BUILD_GLES2)
 	connect(this, &Window::shaderSelectorAdded, settingsWindow, &SettingsView::setShaderSelector);
+#endif
 	openView(settingsWindow);
 	settingsWindow->selectPage(page);
 }
@@ -628,6 +648,9 @@ std::function<void()> Window::openNamedTView(QPointer<T>* name, bool keepalive, 
 	return [=]() {
 		if (!*name) {
 			*name = new T(arg...);
+#ifdef MGBA_TOUCH_UI
+			TouchUi::prepareWindow(*name);
+#endif
 			connect(this, &Window::shutdown, name->data(), &QWidget::close);
 			if (!keepalive) {
 				(*name)->setAttribute(Qt::WA_DeleteOnClose);
@@ -644,6 +667,9 @@ std::function<void()> Window::openNamedControllerTView(QPointer<T>* name, bool k
 	return [=]() {
 		if (!*name) {
 			*name = new T(m_controller, arg...);
+#ifdef MGBA_TOUCH_UI
+			TouchUi::prepareWindow(*name);
+#endif
 			connect(m_controller.get(), &CoreController::stopping, name->data(), &QWidget::close);
 			connect(this, &Window::shutdown, name->data(), &QWidget::close);
 			if (!keepalive) {
@@ -761,6 +787,9 @@ void Window::recalculateFrameSize(const QSize& size) {
 
 void Window::resizeEvent(QResizeEvent*) {
 	m_config->setOption("fullscreen", isFullScreen());
+#ifdef MGBA_TOUCH_UI
+	return;
+#endif
 	if (m_config->getOption("lockFrameSize").toInt()) {
 		return;
 	}
@@ -773,6 +802,11 @@ void Window::resizeEvent(QResizeEvent*) {
 }
 
 void Window::showEvent(QShowEvent* event) {
+#ifdef MGBA_TOUCH_UI
+	if (m_wasOpened) {
+		return; // setSuspended does the rest
+	}
+#endif
 	if (m_wasOpened) {
 		if (event->spontaneous() && m_controller) {
 			focusCheck();
@@ -794,9 +828,12 @@ void Window::showEvent(QShowEvent* event) {
 	DWM_WINDOW_CORNER_PREFERENCE cornerPref = DWMWCP_DONOTROUND;
 	DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, &cornerPref, sizeof(cornerPref));
 #endif
+#ifndef MGBA_TOUCH_UI
 	if (m_initialSize.isValid()) {
 		resizeFrame(m_initialSize, true);
 	}
+#endif
+#ifndef MGBA_TOUCH_UI
 	QVariant windowPos = m_config->getQtOption("windowPos", m_playerId > 0 ? QString("player%0").arg(m_playerId) : QString());
 	bool maximized = m_config->getQtOption("maximized").toBool();
 	QRect geom = windowHandle()->screen()->availableGeometry();
@@ -810,6 +847,7 @@ void Window::showEvent(QShowEvent* event) {
 	if (maximized) {
 		showMaximized();
 	}
+#endif
 	if (m_fullscreenOnStart) {
 		enterFullScreen();
 		m_fullscreenOnStart = false;
@@ -819,6 +857,9 @@ void Window::showEvent(QShowEvent* event) {
 }
 
 void Window::hideEvent(QHideEvent* event) {
+#ifdef MGBA_TOUCH_UI
+	return; // setSuspended does this
+#endif
 	if (!event->spontaneous()) {
 		return;
 	}
@@ -837,6 +878,11 @@ void Window::hideEvent(QHideEvent* event) {
 }
 
 void Window::closeEvent(QCloseEvent* event) {
+#ifdef MGBA_TOUCH_UI
+	if (m_controller && !m_pendingClose) {
+		m_controller->saveAutoState();
+	}
+#endif
 	emit shutdown();
 	m_config->setQtOption("windowPos", pos(), m_playerId > 0 ? QString("player%0").arg(m_playerId) : QString());
 	m_config->setQtOption("maximized", isMaximized());
@@ -1450,6 +1496,11 @@ void Window::setupMenu(QMenuBar* menubar) {
 	}, "file");
 	m_nonMpActions.append(loadStateFile);
 
+#ifdef MGBA_TOUCH_UI
+	auto loadAuto = addGameAction(TouchUi::text("Load where I left off", "Завантажити, де я зупинився"), "loadAutoState", &CoreController::loadAutoState, "file");
+	m_nonMpActions.append(loadAuto);
+#endif
+
 	auto saveState = addGameAction(tr("&Save state"), "saveState", [this]() {
 		this->openStateWindow(LoadSave::SAVE);
 	}, "file", QKeySequence("Shift+F10"));
@@ -1498,7 +1549,9 @@ void Window::setupMenu(QMenuBar* menubar) {
 	}
 
 	m_actions.addSeparator("file");
+#ifndef MGBA_TOUCH_UI // A phone shows only one window at a time
 	m_multiWindow = m_actions.addAction(tr("New multiplayer window"), "multiWindow", GBAApp::app(), &GBAApp::newWindow, "file");
+#endif
 
 #ifdef M_CORE_GBA
 	auto dolphin = m_actions.addAction(tr("Connect to Dolphin..."), "connectDolphin", openNamedTView<DolphinConnector>(&m_dolphinView, true, this), "file");
@@ -1634,6 +1687,7 @@ void Window::setupMenu(QMenuBar* menubar) {
 
 	m_actions.addMenu(tr("Audio/&Video"), "av");
 	m_actions.addMenu(tr("Frame size"), "frame", "av");
+#ifndef MGBA_TOUCH_UI
 	for (int i = 1; i <= 8; ++i) {
 		auto setSize = m_actions.addAction(tr("%1×").arg(QString::number(i)), QString("frame.%1x").arg(QString::number(i)), std::bind(&Window::setFrameSize, this, i), "frame");
 		setSize->setExclusive(true);
@@ -1643,6 +1697,7 @@ void Window::setupMenu(QMenuBar* menubar) {
 		}
 		m_frameSizes[i] = setSize;
 	}
+#endif
 	QKeySequence fullscreenKeys;
 #ifdef Q_OS_WIN
 	fullscreenKeys = QKeySequence("Alt+Return");
@@ -1652,6 +1707,7 @@ void Window::setupMenu(QMenuBar* menubar) {
 	m_actions.addSeparator("frame");
 	m_actions.addAction(tr("Toggle fullscreen"), "fullscreen", this, &Window::toggleFullScreen, "frame", fullscreenKeys);
 
+#ifndef MGBA_TOUCH_UI
 	ConfigOption* lockFrameSize = m_config->addOption("lockFrameSize");
 	lockFrameSize->addBoolean(tr("&Lock frame size"), &m_actions, "frame");
 	lockFrameSize->connect([this](const QVariant& value) {
@@ -1672,6 +1728,7 @@ void Window::setupMenu(QMenuBar* menubar) {
 		}
 	}, this);
 	m_config->updateOption("lockFrameSize");
+#endif
 
 	ConfigOption* lockAspectRatio = m_config->addOption("lockAspectRatio");
 	lockAspectRatio->addBoolean(tr("Lock aspect ratio"), &m_actions, "av");
@@ -1819,7 +1876,11 @@ void Window::setupMenu(QMenuBar* menubar) {
 
 	m_actions.addSeparator("tools");
 	m_actions.addAction(tr("Settings..."), "settings", this, &Window::openSettingsWindow, "tools")->setRole(Action::Role::SETTINGS);
+#ifdef MGBA_TOUCH_UI
+	TouchUi::addMenu(this, m_actions, "tools");
+#else
 	m_actions.addAction(tr("Make portable"), "makePortable", this, &Window::tryMakePortable, "tools");
+#endif
 
 	m_actions.addSeparator("tools");
 #ifdef ENABLE_DEBUGGERS
@@ -2081,8 +2142,12 @@ void Window::attachWidget(QWidget* widget) {
 	if (m_display && widget != m_display.get()) {
 		m_display->hide();
 	}
+#ifdef MGBA_TOUCH_UI
+	TouchUi::setViewport(widget);
+#else
 	takeCentralWidget();
 	setCentralWidget(widget);
+#endif
 	if (m_display && widget == m_display.get()) {
 		m_display->show();
 	}
@@ -2186,6 +2251,9 @@ void Window::focusCheck() {
 	if (!m_controller) {
 		return;
 	}
+#ifdef MGBA_TOUCH_UI
+	return; // setCovered does this
+#endif
 	if (m_config->getOption("pauseOnFocusLost").toInt()) {
 		if (QGuiApplication::focusWindow() && m_autoresume) {
 			m_controller->setPaused(false);
@@ -2204,6 +2272,53 @@ void Window::focusCheck() {
 		updateMute();
 	}
 }
+
+#ifdef MGBA_TOUCH_UI
+// The app has left the screen, or is back. Android may end it at any time in between.
+void Window::setSuspended(bool suspended) {
+	if (suspended) {
+		saveConfig();
+	}
+	if (!m_controller) {
+		return;
+	}
+	if (suspended) {
+		m_controller->saveAutoState();
+		m_suspendResume = !m_controller->isPaused();
+		if (m_suspendResume) {
+			m_controller->setPaused(true);
+		}
+		// The signal of the core might only arrive after the app is back
+		if (m_audioProcessor) {
+			m_audioProcessor->pause();
+		}
+	} else if (m_suspendResume) {
+		m_suspendResume = false;
+		m_controller->setPaused(false);
+		if (m_audioProcessor) {
+			m_audioProcessor->start();
+		}
+	}
+}
+
+// Another window of mGBA is in front of the game
+void Window::setCovered(bool covered) {
+	if (!m_controller) {
+		return;
+	}
+	if (!covered) {
+		if (m_autoresume) {
+			m_autoresume = false;
+			m_controller->setPaused(false);
+		}
+	} else if (m_config->getOption("pauseOnFocusLost").toInt() && !m_controller->isPaused()) {
+		m_autoresume = true;
+		m_controller->setPaused(true);
+	}
+	m_inactiveMute = covered && m_config->getOption("muteOnFocusLost").toInt();
+	updateMute();
+}
+#endif
 
 void Window::updateFrame() {
 	if (!m_controller) {

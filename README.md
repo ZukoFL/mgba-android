@@ -1,6 +1,8 @@
 mGBA
 ====
 
+> Це версія mGBA для Android: [як встановити і чим відрізняється від ПК](android/README.md). Далі йде оригінальний опис mGBA.
+
 mGBA is an emulator for running Game Boy Advance games. It aims to be faster and more accurate than many existing Game Boy Advance emulators, as well as adding features that other emulators lack. It also supports Game Boy and Game Boy Color games.
 
 Up-to-date news and downloads can be found at [mgba.io](https://mgba.io/).

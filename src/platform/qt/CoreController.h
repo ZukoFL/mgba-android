@@ -164,6 +164,10 @@ public slots:
 	void loadState(const QString& path, int flags = -1);
 	void loadState(QIODevice* iodev, int flags = -1);
 	void saveState(int slot = 0);
+#ifdef MGBA_TOUCH_UI
+	void saveAutoState();
+	void loadAutoState();
+#endif
 	void saveState(const QString& path, int flags = -1);
 	void saveState(QIODevice* iodev, int flags = -1);
 	void loadBackupState();

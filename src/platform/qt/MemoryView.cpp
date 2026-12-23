@@ -12,6 +12,10 @@
 
 #include <mgba/core/core.h>
 
+#ifdef MGBA_TOUCH_UI
+#include "TouchUi.h"
+#endif
+
 using namespace QGBA;
 
 IntValidator::IntValidator(bool isSigned, QObject* parent)
@@ -203,6 +207,9 @@ MemoryView::MemoryView(std::shared_ptr<CoreController> controller, QWidget* pare
 		MemoryAccessLogView* view = new MemoryAccessLogView(controller);
 		connect(m_controller.get(), &CoreController::stopping, view, &QWidget::close);
 		view->setAttribute(Qt::WA_DeleteOnClose);
+#ifdef MGBA_TOUCH_UI
+		TouchUi::prepareWindow(view);
+#endif
 		view->show();
 	});
 	m_ui.accessLog->setModel(&m_malModel);

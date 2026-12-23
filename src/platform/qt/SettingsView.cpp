@@ -428,8 +428,8 @@ SettingsView::~SettingsView() {
 #endif
 }
 
+#if defined(BUILD_GL) || defined(BUILD_GLES2) || defined(BUILD_GLES3) || defined(USE_EPOXY)
 void SettingsView::setShaderSelector(ShaderSelector* shaderSelector) {
-#if  defined(BUILD_GLES2) || defined(BUILD_GLES3) || defined(USE_EPOXY)
 	auto items = m_ui.tabs->findItems(tr("Shaders"), Qt::MatchFixedString);
 	for (QListWidgetItem* item : items) {
 		delete item;
@@ -447,8 +447,8 @@ void SettingsView::setShaderSelector(ShaderSelector* shaderSelector) {
 	} else {
 		addPage(tr("Shaders"), m_dummyShader, Page::SHADERS);
 	}
-#endif
 }
+#endif
 
 void SettingsView::selectPage(SettingsView::Page page) {
 	m_ui.tabs->setCurrentRow(m_pageIndex[page]);

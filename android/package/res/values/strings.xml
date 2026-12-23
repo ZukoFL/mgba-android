@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_explanation">mGBA opens ROMs and keeps saves as ordinary files, like on a PC. It needs access to files on this phone for that.\n\nSaves are written next to the ROMs and settings to the mGBA folder. They stay even if the app is removed.</string>
+    <string name="storage_allow">Allow access to files</string>
+    <string name="storage_skip">Continue without access</string>
+    <!-- Here and not in values-uk: Qt's build.gradle drops all languages but English -->
+    <string name="storage_explanation_uk">mGBA відкриває ROM-и та зберігає прогрес у звичайних файлах, як на ПК. Для цього потрібен доступ до файлів на телефоні.\n\nЗбереження будуть поруч із ROM-ами, а налаштування — у папці mGBA. Вони залишаться, навіть якщо видалити програму.</string>
+    <string name="storage_allow_uk">Надати доступ до файлів</string>
+    <string name="storage_skip_uk">Продовжити без доступу</string>
+</resources>

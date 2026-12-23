@@ -57,8 +57,16 @@ public:
 
 	std::shared_ptr<CoreController> controller() { return m_controller; }
 
-	void setConfig(ConfigController*);
+#ifdef MGBA_TOUCH_UI
+	// For TouchUi
+	std::shared_ptr<Action> action(const QString& name) { return m_actions.getAction(name); }
 	ConfigController* config() { return m_config; }
+	LoadSaveState* stateWindow() { return m_stateWindow; }
+	void setSuspended(bool suspended);
+	void setCovered(bool covered);
+#endif
+
+	void setConfig(ConfigController*);
 
 	void argumentsPassed();
 
@@ -242,6 +250,9 @@ private:
 	bool m_fullscreenOnStart = false;
 	QTimer m_focusCheck;
 	bool m_autoresume = false;
+#ifdef MGBA_TOUCH_UI
+	bool m_suspendResume = false;
+#endif
 	bool m_wasOpened = false;
 	QString m_pendingPatch;
 	QString m_pendingState;

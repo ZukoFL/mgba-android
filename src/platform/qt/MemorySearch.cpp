@@ -11,6 +11,10 @@
 #include "CoreController.h"
 #include "MemoryView.h"
 
+#ifdef MGBA_TOUCH_UI
+#include "TouchUi.h"
+#endif
+
 using namespace QGBA;
 
 MemorySearch::MemorySearch(std::shared_ptr<CoreController> controller, QWidget* parent)
@@ -271,5 +275,8 @@ void MemorySearch::openMemory() {
 	memView->jumpToAddress(address);
 
 	memView->setAttribute(Qt::WA_DeleteOnClose);
+#ifdef MGBA_TOUCH_UI
+	TouchUi::prepareWindow(memView);
+#endif
 	memView->show();
 }

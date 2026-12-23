@@ -48,6 +48,14 @@ else()
 	endif()
 endif()
 
+option(MGBA_TOUCH_UI "Build the Qt frontend for touch screens (always on for Android)" OFF)
+if(ANDROID)
+	set(MGBA_TOUCH_UI ON)
+endif()
+if(MGBA_TOUCH_UI)
+	include(${CMAKE_CURRENT_LIST_DIR}/android/touch-ui.cmake)
+endif()
+
 if(NOT LIBMGBA_ONLY)
 	set(ENABLE_DEBUGGERS ON CACHE BOOL "Whether or not to enable the debugging infrastructure")
 	if (NOT WIN32)
@@ -234,7 +242,7 @@ if(WIN32)
 elseif(UNIX)
 	set(USE_PTHREADS ON)
 
-	if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+	if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR ANDROID)
 		add_definitions(-D_GNU_SOURCE)
 	endif()
 
@@ -1073,7 +1081,7 @@ if(BUILD_MAINTAINER_TOOLS)
 	target_link_libraries(font-sdf-tool ${OS_LIB} ${PLATFORM_LIBRARY} ${BINARY_NAME})
 endif()
 
-if(BUILD_SDL)
+if(BUILD_SDL AND NOT ANDROID)
 	add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/src/platform/sdl ${CMAKE_CURRENT_BINARY_DIR}/sdl)
 endif()
 

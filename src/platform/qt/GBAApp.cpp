@@ -13,6 +13,9 @@
 #include "LogController.h"
 #include "VFileDevice.h"
 #include "Window.h"
+#ifdef MGBA_TOUCH_UI
+#include "TouchUi.h"
+#endif
 
 #include <QFileInfo>
 #include <QFileOpenEvent>
@@ -232,7 +235,9 @@ QString GBAApp::getOpenDirectoryName(QWidget* owner, const QString& title, const
 }
 
 QString GBAApp::dataDir() {
-#ifdef DATADIR
+#ifdef Q_OS_ANDROID
+	QString path = TouchUi::dataDir();
+#elif defined(DATADIR)
 	QString path = QString::fromUtf8(DATADIR);
 	if (path.startsWith("./") || path.startsWith("../")) {
 		path = QCoreApplication::applicationDirPath() + "/" + path;

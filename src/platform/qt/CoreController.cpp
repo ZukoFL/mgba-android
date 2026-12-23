@@ -37,6 +37,10 @@
 
 #define AUTOSAVE_GRANULARITY 600
 
+#ifdef MGBA_TOUCH_UI
+#include "TouchUi.h"
+#endif
+
 using namespace QGBA;
 
 CoreController::CoreController(mCore* core, QObject* parent)
@@ -787,6 +791,49 @@ void CoreController::saveState(QIODevice* iodev, int flags) {
 	});
 	m_saveStateFlags = savedFlags;
 }
+
+#ifdef MGBA_TOUCH_UI
+// Where the game was when the app was last left. Apart from the numbered states, because
+// state 0 is loaded without asking when a game starts and could be older than its save.
+static VFile* openAutoState(mCore* core, int mode) {
+	return core->dirs.state ? mDirectorySetOpenSuffix(&core->dirs, core->dirs.state, ".auto.ss", mode) : nullptr;
+}
+
+void CoreController::saveAutoState() {
+	if (!hasStarted()) {
+		return;
+	}
+	mCoreThreadRunFunction(&m_threadContext, [](mCoreThread* context) {
+		VFile* vf = openAutoState(context->core, O_CREAT | O_TRUNC | O_RDWR);
+		if (vf) {
+			mCoreSaveStateNamed(context->core, vf, SAVESTATE_SCREENSHOT | SAVESTATE_RTC | SAVESTATE_METADATA);
+			vf->close(vf);
+		}
+	});
+}
+
+void CoreController::loadAutoState() {
+	m_crashSeen = false;
+	mCoreThreadClearCrashed(&m_threadContext);
+	mCoreThreadRunFunction(&m_threadContext, [](mCoreThread* context) {
+		CoreController* controller = static_cast<CoreController*>(context->userData);
+		VFile* vf = openAutoState(context->core, O_RDONLY);
+		if (!vf) {
+			QMetaObject::invokeMethod(controller, "statusPosted", Q_ARG(const QString&, TouchUi::text("Nothing has been saved yet", "Ще нічого не збережено")));
+			return;
+		}
+		if (!controller->m_backupLoadState.isOpen()) {
+			controller->m_backupLoadState = VFileDevice::openMemory();
+		}
+		mCoreSaveStateNamed(context->core, controller->m_backupLoadState, controller->m_saveStateFlags);
+		if (mCoreLoadStateNamed(context->core, vf, controller->m_loadStateFlags)) {
+			emit controller->frameAvailable();
+			emit controller->stateLoaded();
+		}
+		vf->close(vf);
+	});
+}
+#endif
 
 void CoreController::loadBackupState() {
 	if (!m_backupLoadState.isOpen()) {

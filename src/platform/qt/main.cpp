@@ -10,6 +10,9 @@
 #include "ConfigController.h"
 #include "GBAApp.h"
 #include "Window.h"
+#ifdef MGBA_TOUCH_UI
+#include "TouchUi.h"
+#endif
 
 #include <mgba/core/version.h>
 #include <mgba/gba/interface.h>
@@ -62,6 +65,9 @@ extern "C" __declspec (dllexport) DWORD NoHotPatch = 0x1;
 using namespace QGBA;
 
 int main(int argc, char* argv[]) {
+#ifdef MGBA_TOUCH_UI
+	TouchUi::setupEnvironment();
+#endif
 #ifdef Q_OS_WIN
 	AttachConsole(ATTACH_PARENT_PROCESS);
 #endif
@@ -98,7 +104,7 @@ int main(int argc, char* argv[]) {
 #if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
 	QApplication::setAttribute(Qt::AA_UseHighDpiPixmaps, true);
 #endif
-#if (QT_VERSION > QT_VERSION_CHECK(5, 14, 0))
+#if (QT_VERSION > QT_VERSION_CHECK(5, 14, 0)) && !defined(MGBA_TOUCH_UI)
 	QApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::Round);
 #endif
 
@@ -108,7 +114,13 @@ int main(int argc, char* argv[]) {
 	QSurfaceFormat::setDefaultFormat(format);
 #endif
 
+#ifdef MGBA_TOUCH_UI
+	TouchUi::preInit(configController);
+#endif
 	GBAApp application(argc, argv, &configController);
+#ifdef MGBA_TOUCH_UI
+	TouchUi::init(application);
+#endif
 
 #ifndef Q_OS_MAC
 	QApplication::setWindowIcon(QIcon(":/res/mgba-256.png"));
@@ -127,7 +139,7 @@ int main(int argc, char* argv[]) {
 		application.installTranslator(&qtTranslator);
 	}
 
-#ifdef QT_STATIC
+#if defined(QT_STATIC) || defined(MGBA_TOUCH_UI)
 	QTranslator qtStaticTranslator;
 	qtStaticTranslator.load(locale, "qtbase", "_", ":/translations/");
 	application.installTranslator(&qtStaticTranslator);
