@@ -604,6 +604,24 @@ class TouchConsoleArea : public TouchSurface
 
 		void resizeEvent(QResizeEvent *) override { arrange(); }
 
+		bool event(QEvent *event) override
+		{
+			// A touch that the list of games or the page of save states has no use for comes here
+			// next. Refused here too, it goes back to them as a click of the mouse.
+			if ((event->type() == QEvent::TouchBegin) && !passive && viewport)
+			{
+				for (const QEventPoint &p : static_cast<QTouchEvent*>(event)->points())
+				{
+					if (viewport->geometry().contains(p.position().toPoint()))
+					{
+						event->ignore();
+						return false;
+					}
+				}
+			}
+			return TouchSurface::event(event);
+		}
+
 		bool isActive(const char *name) const
 		{
 			auto action = win->action(name);
