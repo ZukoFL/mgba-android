@@ -90,14 +90,33 @@ wait
 read -r r g b < <(colour 08-dpad-again)
 [ "$b" -lt 30 ] || fail "the game does not go on after coming back"
 
-# The page with the save states, and Back to leave it
-adb shell input tap $((w / 2)) $((h * 48 / 100)); sleep 1
-shot 09a-states 1
+# Places on the screen of the Pixel 6 (1080 x 2400) in portrait
+tap() { adb shell input tap "$1" "$2"; sleep "${3:-1}"; }
+tool() { tap 545 163; tap 630 "$1" 3; }   # an entry of the Tools menu
+
+# Save into the first slot on the page with the save states, then only look at it
+tap 540 968; shot 09-states 1
+tap 200 740 2
+adb shell ls /sdcard/Download/padtest.ss1 > /dev/null || fail "the save state was not written"
+tap 660 968; shot 10-states-again 1
 adb shell input keyevent BACK; sleep 1
+
+tool 692; shot 11-settings 1; adb shell input keyevent BACK; sleep 1
+tool 463; shot 12-cheats 1;   adb shell input keyevent BACK; sleep 1
+tool 539; shot 13-scripting 1; adb shell input keyevent BACK; sleep 1
+tap 180 968 3; shot 14-open 1; adb shell input keyevent BACK; sleep 1
+alive "after the windows"
+
+# The game still listens
+adb shell input swipe $x $y $x $y 5000 &
+shot 15-dpad-after-windows 2
+wait
+read -r r g b < <(colour 15-dpad-after-windows)
+[ "$b" -lt 30 ] || fail "the game does not go on after the windows"
 
 # Back asks before closing
 adb shell input keyevent BACK
-shot 09-back 2
+shot 16-back 2
 alive "after Back"
 
 adb shell top -b -n 1 -H -p "$(adb shell pidof $app)" | head -25 | tee "$out/top.txt"
