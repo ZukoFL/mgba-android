@@ -525,6 +525,9 @@ set(CPACK_DEBIAN_PACKAGE_DEPENDS "${CPACK_DEBIAN_PACKAGE_DEPENDS}" PARENT_SCOPE)
 
 if(ANDROID)
 	mgba_android_package(${BINARY_NAME}-qt)
+	# Only QML needs the list of meta types, and Qt looks for the moc files of
+	# the sub directories (scripting, library, input) in the wrong place
+	set_target_properties(${BINARY_NAME}-qt PROPERTIES _qt_is_immediately_finalized TRUE)
 	qt_finalize_executable(${BINARY_NAME}-qt)
 	return()
 endif()
