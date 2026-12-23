@@ -82,5 +82,5 @@ function(mgba_android_package target)
 		QT_ANDROID_VERSION_NAME       ${MGBA_ANDROID_VERSION_NAME})
 	set_property(TARGET ${target} APPEND PROPERTY
 		QT_ANDROID_EXTRA_LIBS ${CMAKE_BINARY_DIR}/sdl2/libSDL2.so)
-	target_link_libraries(${target} log)
+	target_link_libraries(${target} PRIVATE log)
 endfunction()
